@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Posture">
+<meta name="theme-color" content="#0f0f0f">
+<title>Posture Routine</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --sat: env(safe-area-inset-top, 44px);
+    --sab: env(safe-area-inset-bottom, 20px);
+    --morning: #f0c85a;
+    --daytime: #5ac8f0;
+    --mewing:  #5af0c8;
+    --evening: #c85af0;
+  }
+  html,body{height:100%;background:#0f0f0f;color:#f0ede8;font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden}
+
+  /* topbar */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:200;
+    background:rgba(15,15,15,0.96);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border-bottom:1px solid #222;
+    padding-top:var(--sat);
+  }
+  .topbar-inner{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 18px 8px;
+  }
+  .topbar-title{font-family:Georgia,serif;font-size:1.05rem;font-weight:400}
+  .topbar-title em{font-style:italic;color:#c8f05a}
+  .topbar-badge{font-size:0.62rem;letter-spacing:0.15em;text-transform:uppercase;color:#c8f05a;border:1px solid rgba(200,240,90,0.35);padding:3px 9px;border-radius:20px}
+
+  /* tabbar */
+  .tabbar{
+    display:flex;background:rgba(15,15,15,0.96);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border-bottom:1px solid #1e1e1e;
+    overflow-x:auto;scrollbar-width:none;
+  }
+  .tabbar::-webkit-scrollbar{display:none}
+  .tab{
+    flex:1;min-width:72px;padding:10px 6px 9px;text-align:center;
+    font-size:0.7rem;font-weight:500;color:#484848;cursor:pointer;
+    border:none;border-bottom:2px solid transparent;background:none;
+    transition:color .2s,border-color .2s;white-space:nowrap;
+  }
+  .tab.active[data-tab="morning"] {color:var(--morning);border-bottom-color:var(--morning)}
+  .tab.active[data-tab="daytime"] {color:var(--daytime);border-bottom-color:var(--daytime)}
+  .tab.active[data-tab="mewing"]  {color:var(--mewing); border-bottom-color:var(--mewing)}
+  .tab.active[data-tab="evening"] {color:var(--evening);border-bottom-color:var(--evening)}
+
+  /* spacer under fixed bars */
+  .spacer{height:calc(var(--sat) + 88px)}
+
+  /* pages */
+  .page{display:none;padding:20px 16px calc(var(--sab) + 40px)}
+  .page.active{display:block}
+
+  /* page header */
+  .ph{margin-bottom:20px;padding-bottom:14px}
+  .ph-title{font-family:Georgia,serif;font-size:1.35rem;font-weight:400;margin-bottom:4px}
+  .ph-time{font-size:0.74rem;color:#555;font-weight:300}
+
+  /* cards */
+  .cards{display:flex;flex-direction:column;gap:16px}
+  .card{background:#1a1a1a;border:1px solid #272727;border-radius:16px;overflow:hidden}
+
+  /* illustration box */
+  .illus{
+    width:100%;aspect-ratio:16/9;
+    display:flex;align-items:center;justify-content:center;
+    border-bottom:1px solid #272727;
+    background:#111;overflow:hidden;
+  }
+  .illus svg{width:100%;height:100%}
+
+  /* card body */
+  .cb{padding:14px 16px 16px}
+  .cn{font-weight:600;font-size:1rem;color:#f0ede8;margin-bottom:6px}
+  .cd{font-size:0.81rem;color:#888;line-height:1.6;font-weight:300;margin-bottom:11px}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:0.69rem;padding:4px 10px;border-radius:20px;border:1px solid;font-weight:500}
+  .tm{border-color:#333;color:#666;font-weight:400}
+
+  /* mewing page */
+  .mhero{background:#101820;border:1px solid #1e3a50;border-radius:16px;padding:26px 20px;text-align:center;margin-bottom:18px}
+  .mhero-em{font-size:3.5rem;margin-bottom:14px}
+  .mhero-title{font-family:Georgia,serif;font-size:1.25rem;color:var(--mewing);margin-bottom:10px}
+  .mhero-text{font-size:0.82rem;color:#70b0a0;line-height:1.65;font-weight:300}
+  .msteps{display:flex;flex-direction:column;gap:11px}
+  .mstep{background:#101820;border:1px solid #1e3a50;border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+  .snum{width:26px;height:26px;border-radius:50%;background:rgba(90,240,200,0.12);border:1px solid var(--mewing);color:var(--mewing);font-size:0.72rem;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .stxt{font-size:0.81rem;color:#70b0a0;line-height:1.6;font-weight:300;padding-top:3px}
+  .stxt strong{color:var(--mewing);font-weight:600}
+
+  /* star note */
+  .snote{background:#161f10;border:1px solid #3a5020;border-radius:14px;padding:18px;display:flex;gap:12px;align-items:flex-start;margin-top:16px}
+  .snote-icon{font-size:1.1rem;flex-shrink:0}
+  .snote-title{font-size:0.84rem;font-weight:600;color:#c8f05a;margin-bottom:5px}
+  .snote-text{font-size:0.79rem;color:#aac070;line-height:1.65;font-weight:300}
+  .snote-text strong{color:#c8f05a}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-title">Posture &amp; <em>Chin</em></div>
+    <div class="topbar-badge">Daily Routine</div>
+  </div>
+  <div class="tabbar">
+    <button class="tab active" data-tab="morning" onclick="showTab('morning')">☀️ Morning</button>
+    <button class="tab" data-tab="daytime"  onclick="showTab('daytime')">⏱ Daytime</button>
+    <button class="tab" data-tab="mewing"   onclick="showTab('mewing')">👄 Mewing</button>
+    <button class="tab" data-tab="evening"  onclick="showTab('evening')">🌙 Evening</button>
+  </div>
+</div>
+
+<div class="spacer"></div>
+
+<!-- ═══════════ MORNING ═══════════ -->
+<div class="page active" id="page-morning">
+  <div class="ph" style="border-bottom:1px solid rgba(240,200,90,0.2)">
+    <div class="ph-title" style="color:var(--morning)">☀️ Morning</div>
+    <div class="ph-time">5–7 minutes · in bed or on the floor</div>
+  </div>
+  <div class="cards">
+
+    <!-- Chin Tucks -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#0d1a0d"/>
+          <!-- "BEFORE" figure - head forward -->
+          <text x="72" y="24" fill="#f0c85a" font-size="11" text-anchor="middle" font-family="system-ui" opacity="0.7">BEFORE</text>
+          <!-- spine -->
+          <line x1="72" y1="155" x2="72" y2="95" stroke="#444" stroke-width="3" stroke-linecap="round"/>
+          <!-- neck angled forward -->
+          <line x1="72" y1="95" x2="82" y2="68" stroke="#444" stroke-width="3" stroke-linecap="round"/>
+          <!-- head circle forward -->
+          <circle cx="88" cy="52" r="22" fill="#2a2a2a" stroke="#555" stroke-width="2"/>
+          <circle cx="92" cy="46" r="3" fill="#888"/>
+          <circle cx="98" cy="46" r="3" fill="#888"/>
+          <path d="M89 57 Q95 62 101 57" stroke="#888" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <!-- chin jut arrow -->
+          <line x1="108" y1="56" x2="122" y2="56" stroke="#e05a5a" stroke-width="1.5" marker-end="url(#arrowR)"/>
+          <!-- shoulders -->
+          <line x1="52" y1="110" x2="92" y2="110" stroke="#555" stroke-width="4" stroke-linecap="round"/>
+          <!-- body -->
+          <line x1="72" y1="110" x2="72" y2="155" stroke="#555" stroke-width="4" stroke-linecap="round"/>
+
+          <!-- "AFTER" figure - head back -->
+          <text x="228" y="24" fill="#c8f05a" font-size="11" text-anchor="middle" font-family="system-ui" opacity="0.7">AFTER</text>
+          <!-- spine straight -->
+          <line x1="228" y1="155" x2="228" y2="68" stroke="#5af05a" stroke-width="3" stroke-linecap="round"/>
+          <!-- head directly above -->
+          <circle cx="228" cy="48" r="22" fill="#1a2a1a" stroke="#5af05a" stroke-width="2"/>
+          <circle cx="222" cy="43" r="3" fill="#aaa"/>
+          <circle cx="228" cy="43" r="3" fill="#aaa"/>
+          <path d="M220 55 Q228 60 236 55" stroke="#aaa" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <!-- double-chin tuck arrow -->
+          <line x1="205" y1="58" x2="218" y2="58" stroke="#c8f05a" stroke-width="1.5" marker-end="url(#arrowG)"/>
+          <!-- shoulders -->
+          <line x1="208" y1="110" x2="248" y2="110" stroke="#5af05a" stroke-width="4" stroke-linecap="round"/>
+          <!-- body -->
+          <line x1="228" y1="110" x2="228" y2="155" stroke="#5af05a" stroke-width="4" stroke-linecap="round"/>
+
+          <!-- vs label -->
+          <text x="160" y="100" fill="#444" font-size="14" text-anchor="middle" font-family="Georgia,serif" font-style="italic">vs</text>
+
+          <defs>
+            <marker id="arrowR" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#e05a5a"/>
+            </marker>
+            <marker id="arrowG" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#c8f05a"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Chin Tucks</div>
+        <div class="cd">Draw your chin straight back, making a 'double chin.' Hold 5 seconds. The single most important exercise in this routine.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--morning);color:var(--morning);background:rgba(240,200,90,0.1)">3 × 10 reps</span>
+          <span class="tag tm">5 sec hold</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deep Neck Flexor Nods -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#0d0d1a"/>
+          <!-- floor line -->
+          <line x1="20" y1="148" x2="300" y2="148" stroke="#2a2a2a" stroke-width="2"/>
+          <!-- lying body -->
+          <rect x="40" y="135" width="180" height="12" rx="6" fill="#2a2a2a" stroke="#444" stroke-width="1.5"/>
+          <!-- neck -->
+          <rect x="210" y="128" width="30" height="8" rx="4" fill="#2a2a2a" stroke="#444" stroke-width="1.5"/>
+          <!-- head - neutral -->
+          <circle cx="252" cy="122" r="22" fill="#1a1a2a" stroke="#5ac8f0" stroke-width="2"/>
+          <circle cx="246" cy="117" r="3" fill="#aaa"/>
+          <circle cx="252" cy="117" r="3" fill="#aaa"/>
+          <!-- small nod arrow -->
+          <path d="M252 132 Q258 140 264 136" stroke="#c8f05a" stroke-width="2" fill="none" stroke-linecap="round" marker-end="url(#arrowNod)"/>
+          <!-- label -->
+          <text x="160" y="20" fill="#5ac8f0" font-size="11" text-anchor="middle" font-family="system-ui" opacity="0.8">Gentle chin nod — head stays on floor</text>
+          <!-- dotted line showing small movement -->
+          <line x1="252" y1="100" x2="252" y2="106" stroke="#c8f05a" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="252" y="96" fill="#c8f05a" font-size="9" text-anchor="middle" font-family="system-ui">small nod ↓</text>
+          <defs>
+            <marker id="arrowNod" markerWidth="5" markerHeight="5" refX="3" refY="3" orient="auto">
+              <path d="M0,0 L5,2.5 L0,5 Z" fill="#c8f05a"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Deep Neck Flexor Nods</div>
+        <div class="cd">Lying flat, gently nod your chin downward without lifting your head off the floor. Subtle and powerful for deep neck stability.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--morning);color:var(--morning);background:rgba(240,200,90,0.1)">2 × 15 reps</span>
+          <span class="tag tm">slow &amp; controlled</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Glute Bridges -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#1a0d0d"/>
+          <!-- floor -->
+          <line x1="20" y1="155" x2="300" y2="155" stroke="#2a2a2a" stroke-width="2"/>
+          <!-- upper body on floor -->
+          <rect x="30" y="140" width="110" height="12" rx="5" fill="#2a2a2a" stroke="#f0c85a" stroke-width="1.5"/>
+          <!-- head -->
+          <circle cx="22" cy="136" r="14" fill="#1a1a1a" stroke="#f0c85a" stroke-width="1.5"/>
+          <!-- raised hips arch -->
+          <path d="M140 152 Q170 90 220 152" fill="none" stroke="#f0c85a" stroke-width="3" stroke-linecap="round"/>
+          <!-- left leg down -->
+          <line x1="220" y1="152" x2="248" y2="138" stroke="#f0c85a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="248" y1="138" x2="250" y2="155" stroke="#f0c85a" stroke-width="3" stroke-linecap="round"/>
+          <!-- right leg -->
+          <line x1="200" y1="152" x2="228" y2="138" stroke="#f0c85a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="228" y1="138" x2="230" y2="155" stroke="#f0c85a" stroke-width="3" stroke-linecap="round"/>
+          <!-- upward arrow -->
+          <line x1="180" y1="115" x2="180" y2="75" stroke="#c8f05a" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowUp)"/>
+          <text x="195" y="100" fill="#c8f05a" font-size="10" font-family="system-ui">drive up</text>
+          <!-- squeeze label -->
+          <text x="175" y="108" fill="#f0c85a" font-size="9" text-anchor="middle" font-family="system-ui" opacity="0.7">squeeze glutes</text>
+          <!-- straight line reference -->
+          <line x1="140" y1="115" x2="220" y2="115" stroke="#444" stroke-width="1" stroke-dasharray="3,3"/>
+          <defs>
+            <marker id="arrowUp" markerWidth="6" markerHeight="6" refX="3" refY="0" orient="auto">
+              <path d="M0,6 L3,0 L6,6 Z" fill="#c8f05a"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Glute Bridges</div>
+        <div class="cd">On your back, feet flat, drive hips up until your body forms a straight line from knees to shoulders. Squeeze at the top.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--morning);color:var(--morning);background:rgba(240,200,90,0.1)">2 × 15 reps</span>
+          <span class="tag tm">2 sec hold at top</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════ DAYTIME ═══════════ -->
+<div class="page" id="page-daytime">
+  <div class="ph" style="border-bottom:1px solid rgba(90,200,240,0.2)">
+    <div class="ph-title" style="color:var(--daytime)">⏱ Throughout the Day</div>
+    <div class="ph-time">~5 minutes total · habit-stacked</div>
+  </div>
+  <div class="cards">
+
+    <!-- Shoulder Blade Squeezes -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#0d1520"/>
+          <!-- torso from behind -->
+          <!-- spine -->
+          <line x1="160" y1="50" x2="160" y2="160" stroke="#333" stroke-width="2" stroke-dasharray="4,3"/>
+          <!-- shoulder blades moving together -->
+          <!-- left blade -->
+          <path d="M105 80 Q95 100 100 120 Q110 130 125 125 Q135 115 130 95 Z" fill="#1a2a3a" stroke="#5ac8f0" stroke-width="2"/>
+          <!-- right blade -->
+          <path d="M215 80 Q225 100 220 120 Q210 130 195 125 Q185 115 190 95 Z" fill="#1a2a3a" stroke="#5ac8f0" stroke-width="2"/>
+          <!-- arrows showing squeeze inward -->
+          <line x1="128" y1="100" x2="145" y2="100" stroke="#c8f05a" stroke-width="2" marker-end="url(#arrowIn1)"/>
+          <line x1="192" y1="100" x2="175" y2="100" stroke="#c8f05a" stroke-width="2" marker-end="url(#arrowIn2)"/>
+          <!-- shoulders -->
+          <line x1="80" y1="75" x2="240" y2="75" stroke="#5ac8f0" stroke-width="3" stroke-linecap="round"/>
+          <!-- neck/head -->
+          <rect x="152" y="40" width="16" height="20" rx="4" fill="#2a2a2a" stroke="#5ac8f0" stroke-width="1.5"/>
+          <circle cx="160" cy="30" r="18" fill="#1a1a2a" stroke="#5ac8f0" stroke-width="1.5"/>
+          <!-- label -->
+          <text x="160" y="168" fill="#5ac8f0" font-size="10" text-anchor="middle" font-family="system-ui" opacity="0.7">squeeze blades together · hold 5 sec</text>
+          <defs>
+            <marker id="arrowIn1" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#c8f05a"/></marker>
+            <marker id="arrowIn2" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="auto"><path d="M5,0 L0,2.5 L5,5 Z" fill="#c8f05a"/></marker>
+          </defs>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Shoulder Blade Squeezes</div>
+        <div class="cd">Squeeze shoulder blades together and hold 5 seconds. Do every hour at your desk — invisible to others, highly effective.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--daytime);color:var(--daytime);background:rgba(90,200,240,0.1)">10 reps · hourly</span>
+          <span class="tag tm">at desk</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Neck Side Stretch -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#0d1520"/>
+          <!-- figure with head tilted right -->
+          <!-- body -->
+          <line x1="160" y1="100" x2="160" y2="165" stroke="#5ac8f0" stroke-width="4" stroke-linecap="round"/>
+          <!-- shoulders -->
+          <line x1="110" y1="110" x2="210" y2="110" stroke="#5ac8f0" stroke-width="4" stroke-linecap="round"/>
+          <!-- left arm down (hand behind back) -->
+          <path d="M110 110 Q100 140 115 155" stroke="#5ac8f0" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- right arm with gentle push -->
+          <path d="M210 110 Q220 130 208 148" stroke="#5ac8f0" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- neck tilted -->
+          <line x1="160" y1="100" x2="178" y2="72" stroke="#5ac8f0" stroke-width="3" stroke-linecap="round"/>
+          <!-- head tilted to right -->
+          <circle cx="188" cy="56" r="22" fill="#1a1a2a" stroke="#5ac8f0" stroke-width="2"/>
+          <!-- stretch arc indicator -->
+          <path d="M168 42 Q158 30 148 38" stroke="#c8f05a" stroke-width="2" fill="none" stroke-linecap="round" stroke-dasharray="3,2"/>
+          <text x="135" y="28" fill="#c8f05a" font-size="9" text-anchor="middle" font-family="system-ui">stretch</text>
+          <!-- hold timer -->
+          <text x="160" y="170" fill="#5ac8f0" font-size="10" text-anchor="middle" font-family="system-ui" opacity="0.7">20 seconds each side</text>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Neck Side Stretch</div>
+        <div class="cd">Drop one ear toward your shoulder. Keep the opposite shoulder down. Breathe into the stretch. Switch sides.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--daytime);color:var(--daytime);background:rgba(90,200,240,0.1)">20 sec each side</span>
+          <span class="tag tm">hourly</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phone Eye-Level -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#0d1520"/>
+
+          <!-- BAD: head down -->
+          <text x="72" y="18" fill="#e05a5a" font-size="10" text-anchor="middle" font-family="system-ui" opacity="0.8">❌ Wrong</text>
+          <line x1="72" y1="165" x2="72" y2="110" stroke="#555" stroke-width="4" stroke-linecap="round"/>
+          <line x1="45" y1="120" x2="99" y2="120" stroke="#555" stroke-width="4" stroke-linecap="round"/>
+          <!-- neck bent down -->
+          <line x1="72" y1="110" x2="62" y2="82" stroke="#555" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="54" cy="66" r="18" fill="#1e1e1e" stroke="#555" stroke-width="2"/>
+          <!-- arms holding phone low -->
+          <path d="M45 120 Q30 135 38 148" stroke="#555" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M99 120 Q114 135 106 148" stroke="#555" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- phone low -->
+          <rect x="58" y="140" width="22" height="32" rx="3" fill="#333" stroke="#666" stroke-width="1.5"/>
+          <rect x="61" y="143" width="16" height="22" rx="1" fill="#555"/>
+          <!-- downward angle line -->
+          <line x1="54" y1="72" x2="69" y2="138" stroke="#e05a5a" stroke-width="1" stroke-dasharray="3,2"/>
+
+          <!-- GOOD: phone at eye level -->
+          <text x="230" y="18" fill="#5ac8f0" font-size="10" text-anchor="middle" font-family="system-ui" opacity="0.8">✓ Correct</text>
+          <line x1="230" y1="165" x2="230" y2="65" stroke="#5ac8f0" stroke-width="4" stroke-linecap="round"/>
+          <line x1="203" y1="100" x2="257" y2="100" stroke="#5ac8f0" stroke-width="4" stroke-linecap="round"/>
+          <!-- head upright -->
+          <circle cx="230" cy="48" r="18" fill="#1a1a2a" stroke="#5ac8f0" stroke-width="2"/>
+          <!-- arm up holding phone at eye level -->
+          <path d="M257 100 Q272 80 266 66" stroke="#5ac8f0" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M203 100 Q188 80 194 66" stroke="#5ac8f0" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- phone at eye level -->
+          <rect x="248" y="54" width="22" height="32" rx="3" fill="#1a2a3a" stroke="#5ac8f0" stroke-width="1.5"/>
+          <rect x="251" y="57" width="16" height="22" rx="1" fill="#2a4a6a"/>
+          <!-- horizontal line showing eye level -->
+          <line x1="212" y1="50" x2="248" y2="50" stroke="#c8f05a" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="230" y="46" fill="#c8f05a" font-size="8" text-anchor="middle" font-family="system-ui">eye level</text>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Phone Eye-Level Rule</div>
+        <div class="cd">Every time you pick up your phone, raise it to eye level rather than looking down. Reduces forward head posture dramatically over time.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--daytime);color:var(--daytime);background:rgba(90,200,240,0.1)">every phone use</span>
+          <span class="tag tm">anywhere</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════ MEWING ═══════════ -->
+<div class="page" id="page-mewing">
+  <div class="ph" style="border-bottom:1px solid rgba(90,240,200,0.2)">
+    <div class="ph-title" style="color:var(--mewing)">👄 Mewing Overlay</div>
+    <div class="ph-time">All day · runs in the background</div>
+  </div>
+  <div class="mhero">
+    <div class="mhero-em">👄</div>
+    <div class="mhero-title">The All-Day Overlay</div>
+    <p class="mhero-text">Not a separate exercise — it runs passively. Check in every time you do your hourly shoulder squeeze. Becomes fully automatic within weeks.</p>
+  </div>
+  <div class="msteps">
+    <div class="mstep"><div class="snum">1</div><div class="stxt"><strong>Tongue</strong> — rest your entire tongue flat against the roof of your mouth, tip to back.</div></div>
+    <div class="mstep"><div class="snum">2</div><div class="stxt"><strong>Lips</strong> — gently closed. No tension or hard pressing.</div></div>
+    <div class="mstep"><div class="snum">3</div><div class="stxt"><strong>Teeth</strong> — lightly touching or just barely apart. No clenching.</div></div>
+    <div class="mstep"><div class="snum">4</div><div class="stxt"><strong>Chin</strong> — slightly tucked. Imagine a string pulling the crown of your head upward.</div></div>
+    <div class="mstep"><div class="snum">5</div><div class="stxt"><strong>Breathe</strong> — through your nose. Nasal breathing reinforces tongue position naturally.</div></div>
+  </div>
+</div>
+
+<!-- ═══════════ EVENING ═══════════ -->
+<div class="page" id="page-evening">
+  <div class="ph" style="border-bottom:1px solid rgba(200,90,240,0.2)">
+    <div class="ph-title" style="color:var(--evening)">🌙 Evening</div>
+    <div class="ph-time">10–12 minutes · stretching &amp; strengthening</div>
+  </div>
+  <div class="cards">
+
+    <!-- Doorway Pec Stretch -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#150d1a"/>
+          <!-- doorframe -->
+          <rect x="100" y="10" width="120" height="165" rx="0" fill="none" stroke="#333" stroke-width="3"/>
+          <line x1="100" y1="10" x2="100" y2="175" stroke="#3a2a4a" stroke-width="8"/>
+          <line x1="220" y1="10" x2="220" y2="175" stroke="#3a2a4a" stroke-width="8"/>
+          <!-- figure -->
+          <line x1="160" y1="170" x2="160" y2="105" stroke="#c85af0" stroke-width="4" stroke-linecap="round"/>
+          <!-- legs -->
+          <line x1="160" y1="145" x2="145" y2="170" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <line x1="160" y1="145" x2="175" y2="170" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <!-- arms on frame at 90° -->
+          <line x1="160" y1="112" x2="100" y2="112" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <line x1="160" y1="112" x2="220" y2="112" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <!-- forearms on frame -->
+          <line x1="100" y1="112" x2="100" y2="138" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <line x1="220" y1="112" x2="220" y2="138" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <!-- head -->
+          <circle cx="160" cy="88" r="18" fill="#1a1a2a" stroke="#c85af0" stroke-width="2"/>
+          <!-- lean arrow -->
+          <line x1="160" y1="110" x2="160" y2="90" stroke="#c8f05a" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arrowFwd)"/>
+          <text x="172" y="103" fill="#c8f05a" font-size="9" font-family="system-ui">lean fwd</text>
+          <!-- stretch arrows on chest -->
+          <line x1="140" y1="115" x2="122" y2="115" stroke="#e05a5a" stroke-width="1.5" marker-end="url(#arrowLeft)"/>
+          <line x1="180" y1="115" x2="198" y2="115" stroke="#e05a5a" stroke-width="1.5" marker-end="url(#arrowRight)"/>
+          <defs>
+            <marker id="arrowFwd" markerWidth="5" markerHeight="5" refX="3" refY="0" orient="auto"><path d="M0,5 L2.5,0 L5,5 Z" fill="#c8f05a"/></marker>
+            <marker id="arrowLeft" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="auto"><path d="M5,0 L0,2.5 L5,5 Z" fill="#e05a5a"/></marker>
+            <marker id="arrowRight" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#e05a5a"/></marker>
+          </defs>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Doorway Pec Stretch</div>
+        <div class="cd">Forearms on a doorframe at 90°, lean gently through. Opens the chest and counteracts rounded shoulders from desk posture.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--evening);color:var(--evening);background:rgba(200,90,240,0.1)">2 × 30 sec hold</span>
+          <span class="tag tm">breathe deeply</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upper Trap Stretch -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#150d1a"/>
+          <!-- figure -->
+          <line x1="160" y1="170" x2="160" y2="105" stroke="#c85af0" stroke-width="4" stroke-linecap="round"/>
+          <!-- shoulders -->
+          <line x1="120" y1="115" x2="200" y2="115" stroke="#c85af0" stroke-width="4" stroke-linecap="round"/>
+          <!-- left arm behind back -->
+          <path d="M120 115 Q108 138 118 152" stroke="#c85af0" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- right arm applying pressure -->
+          <path d="M200 115 Q215 100 210 82" stroke="#c85af0" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- hand on head -->
+          <circle cx="208" cy="76" r="7" fill="#3a1a4a" stroke="#c85af0" stroke-width="1.5"/>
+          <!-- neck tilted left -->
+          <line x1="160" y1="105" x2="148" y2="78" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <!-- head tilted -->
+          <circle cx="140" cy="62" r="20" fill="#1a1a2a" stroke="#c85af0" stroke-width="2"/>
+          <!-- stretch indicator on right side of neck -->
+          <path d="M168 72 Q175 60 170 48" stroke="#e05a5a" stroke-width="2" fill="none" stroke-linecap="round" stroke-dasharray="3,2"/>
+          <text x="182" y="56" fill="#e05a5a" font-size="9" font-family="system-ui">stretch</text>
+          <!-- keep shoulder down arrow -->
+          <line x1="200" y1="118" x2="200" y2="130" stroke="#c8f05a" stroke-width="1.5" marker-end="url(#arrowDn)"/>
+          <text x="205" y="128" fill="#c8f05a" font-size="8" font-family="system-ui">keep down</text>
+          <defs>
+            <marker id="arrowDn" markerWidth="5" markerHeight="5" refX="2.5" refY="5" orient="auto"><path d="M0,0 L2.5,5 L5,0 Z" fill="#c8f05a"/></marker>
+          </defs>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Upper Trap Stretch</div>
+        <div class="cd">Hand behind your back, tilt ear to opposite shoulder with gentle overpressure from the other hand. Releases chronic neck tension.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--evening);color:var(--evening);background:rgba(200,90,240,0.1)">2 × 30 sec each side</span>
+          <span class="tag tm">gentle pressure</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Band Pull-Aparts -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#150d1a"/>
+          <!-- figure -->
+          <line x1="160" y1="170" x2="160" y2="95" stroke="#c85af0" stroke-width="4" stroke-linecap="round"/>
+          <!-- legs -->
+          <line x1="160" y1="148" x2="142" y2="170" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <line x1="160" y1="148" x2="178" y2="170" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <!-- arms stretched wide with band -->
+          <line x1="70" y1="108" x2="250" y2="108" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <!-- resistance band -->
+          <path d="M90 108 Q160 100 230 108" stroke="#c8f05a" stroke-width="2.5" fill="none" stroke-dasharray="5,3"/>
+          <!-- hands gripping -->
+          <circle cx="70" cy="108" r="7" fill="#3a1a4a" stroke="#c85af0" stroke-width="1.5"/>
+          <circle cx="250" cy="108" r="7" fill="#3a1a4a" stroke="#c85af0" stroke-width="1.5"/>
+          <!-- head -->
+          <circle cx="160" cy="76" r="20" fill="#1a1a2a" stroke="#c85af0" stroke-width="2"/>
+          <!-- pull apart arrows -->
+          <line x1="65" y1="108" x2="42" y2="108" stroke="#c8f05a" stroke-width="2" marker-end="url(#arrowPL)"/>
+          <line x1="255" y1="108" x2="278" y2="108" stroke="#c8f05a" stroke-width="2" marker-end="url(#arrowPR)"/>
+          <!-- squeeze label -->
+          <text x="160" y="135" fill="#c85af0" font-size="9" text-anchor="middle" font-family="system-ui" opacity="0.7">squeeze blades together as arms spread</text>
+          <defs>
+            <marker id="arrowPL" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="auto"><path d="M5,0 L0,2.5 L5,5 Z" fill="#c8f05a"/></marker>
+            <marker id="arrowPR" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#c8f05a"/></marker>
+          </defs>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Band Pull-Aparts</div>
+        <div class="cd">Hold a resistance band at shoulder height, arms straight. Pull apart horizontally until arms are fully extended. Squeezes rhomboids and rear delts.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--evening);color:var(--evening);background:rgba(200,90,240,0.1)">3 × 15 reps</span>
+          <span class="tag tm">controlled return</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Y-T-W Raises -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#150d1a"/>
+          <!-- floor line -->
+          <line x1="20" y1="150" x2="300" y2="150" stroke="#222" stroke-width="2"/>
+
+          <!-- Y shape (left figure) -->
+          <text x="60" y="18" fill="#c85af0" font-size="12" text-anchor="middle" font-family="system-ui" font-weight="bold">Y</text>
+          <circle cx="60" cy="100" r="10" fill="#1a1a2a" stroke="#c85af0" stroke-width="1.5"/>
+          <line x1="60" y1="110" x2="60" y2="148" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <line x1="60" y1="118" x2="42" y2="148" stroke="#c85af0" stroke-width="2" stroke-linecap="round"/>
+          <line x1="60" y1="118" x2="78" y2="148" stroke="#c85af0" stroke-width="2" stroke-linecap="round"/>
+          <line x1="60" y1="108" x2="38" y2="82" stroke="#c8f05a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="60" y1="108" x2="82" y2="82" stroke="#c8f05a" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- T shape (middle figure) -->
+          <text x="160" y="18" fill="#c85af0" font-size="12" text-anchor="middle" font-family="system-ui" font-weight="bold">T</text>
+          <circle cx="160" cy="100" r="10" fill="#1a1a2a" stroke="#c85af0" stroke-width="1.5"/>
+          <line x1="160" y1="110" x2="160" y2="148" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <line x1="160" y1="118" x2="142" y2="148" stroke="#c85af0" stroke-width="2" stroke-linecap="round"/>
+          <line x1="160" y1="118" x2="178" y2="148" stroke="#c85af0" stroke-width="2" stroke-linecap="round"/>
+          <line x1="160" y1="108" x2="128" y2="108" stroke="#c8f05a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="160" y1="108" x2="192" y2="108" stroke="#c8f05a" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- W shape (right figure) -->
+          <text x="260" y="18" fill="#c85af0" font-size="12" text-anchor="middle" font-family="system-ui" font-weight="bold">W</text>
+          <circle cx="260" cy="100" r="10" fill="#1a1a2a" stroke="#c85af0" stroke-width="1.5"/>
+          <line x1="260" y1="110" x2="260" y2="148" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <line x1="260" y1="118" x2="242" y2="148" stroke="#c85af0" stroke-width="2" stroke-linecap="round"/>
+          <line x1="260" y1="118" x2="278" y2="148" stroke="#c85af0" stroke-width="2" stroke-linecap="round"/>
+          <!-- W arms bent -->
+          <line x1="260" y1="108" x2="238" y2="96" stroke="#c8f05a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="238" y1="96" x2="232" y2="110" stroke="#c8f05a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="260" y1="108" x2="282" y2="96" stroke="#c8f05a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="282" y1="96" x2="288" y2="110" stroke="#c8f05a" stroke-width="3" stroke-linecap="round"/>
+
+          <text x="160" y="170" fill="#c85af0" font-size="9" text-anchor="middle" font-family="system-ui" opacity="0.6">lying face down · hold each briefly</text>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Y-T-W Raises</div>
+        <div class="cd">Lie face down. Raise arms into Y, then T, then W shapes, holding each briefly. Directly targets lower and mid traps.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--evening);color:var(--evening);background:rgba(200,90,240,0.1)">1–2 rounds of 10</span>
+          <span class="tag tm">each letter shape</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dead Bug -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#150d1a"/>
+          <!-- floor -->
+          <line x1="20" y1="148" x2="300" y2="148" stroke="#2a2a2a" stroke-width="2"/>
+          <!-- body on floor -->
+          <rect x="80" y="132" width="140" height="14" rx="6" fill="#2a2a2a" stroke="#c85af0" stroke-width="1.5"/>
+          <!-- head -->
+          <circle cx="68" cy="130" r="16" fill="#1a1a2a" stroke="#c85af0" stroke-width="1.5"/>
+          <!-- right arm up -->
+          <line x1="220" y1="132" x2="255" y2="80" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <!-- right arm extended back -->
+          <line x1="255" y1="80" x2="278" y2="50" stroke="#c8f05a" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- left leg up, knee bent -->
+          <line x1="100" y1="132" x2="88" y2="90" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <line x1="88" y1="90" x2="65" y2="80" stroke="#c8f05a" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- opposite side stationary -->
+          <line x1="200" y1="132" x2="210" y2="90" stroke="#555" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="210" y1="90" x2="230" y2="90" stroke="#555" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="120" y1="132" x2="112" y2="90" stroke="#555" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="112" y1="90" x2="90" y2="90" stroke="#555" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- back flat label -->
+          <text x="160" y="125" fill="#c8f05a" font-size="9" text-anchor="middle" font-family="system-ui" opacity="0.8">back stays flat!</text>
+          <!-- opposite arrow label -->
+          <text x="160" y="168" fill="#c85af0" font-size="9" text-anchor="middle" font-family="system-ui" opacity="0.6">opposite arm &amp; leg lower together</text>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Dead Bug</div>
+        <div class="cd">On your back, arms to ceiling, knees at 90°. Lower opposite arm and leg toward the floor without your lower back arching.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--evening);color:var(--evening);background:rgba(200,90,240,0.1)">2 × 10 each side</span>
+          <span class="tag tm">back flat always</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chin to Chest -->
+    <div class="card">
+      <div class="illus">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="180" fill="#150d1a"/>
+          <!-- figure seated/standing -->
+          <line x1="160" y1="170" x2="160" y2="100" stroke="#c85af0" stroke-width="4" stroke-linecap="round"/>
+          <line x1="125" y1="112" x2="195" y2="112" stroke="#c85af0" stroke-width="4" stroke-linecap="round"/>
+          <!-- arms relaxed -->
+          <path d="M125 112 Q112 138 118 160" stroke="#c85af0" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M195 112 Q208 138 202 160" stroke="#c85af0" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- neck bent forward -->
+          <line x1="160" y1="100" x2="155" y2="72" stroke="#c85af0" stroke-width="3" stroke-linecap="round"/>
+          <!-- head dropped -->
+          <circle cx="150" cy="56" r="20" fill="#1a1a2a" stroke="#c85af0" stroke-width="2"/>
+          <!-- chin to chest dotted line -->
+          <line x1="150" y1="74" x2="157" y2="92" stroke="#c8f05a" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <!-- stretch on back of neck -->
+          <path d="M160 62 Q172 52 170 40" stroke="#e05a5a" stroke-width="2" fill="none" stroke-linecap="round" stroke-dasharray="3,2"/>
+          <text x="178" y="38" fill="#e05a5a" font-size="9" font-family="system-ui">stretch</text>
+          <!-- gravity label -->
+          <line x1="148" y1="38" x2="148" y2="52" stroke="#c8f05a" stroke-width="1.5" marker-end="url(#arrowGrav)"/>
+          <text x="120" y="36" fill="#c8f05a" font-size="9" font-family="system-ui">gravity only</text>
+          <text x="160" y="170" fill="#c85af0" font-size="9" text-anchor="middle" font-family="system-ui" opacity="0.6">let gravity pull — don't force</text>
+          <defs>
+            <marker id="arrowGrav" markerWidth="5" markerHeight="5" refX="2.5" refY="5" orient="auto"><path d="M0,0 L2.5,5 L5,0 Z" fill="#c8f05a"/></marker>
+          </defs>
+        </svg>
+      </div>
+      <div class="cb">
+        <div class="cn">Chin to Chest Stretch</div>
+        <div class="cd">Slowly drop your chin to your chest. Breathe into the back of the neck. Let gravity do the work — don't force it.</div>
+        <div class="tags">
+          <span class="tag" style="border-color:var(--evening);color:var(--evening);background:rgba(200,90,240,0.1)">2 × 30 sec hold</span>
+          <span class="tag tm">breathe into it</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="snote">
+    <div class="snote-icon">⭐</div>
+    <div>
+      <div class="snote-title">The One Rule</div>
+      <p class="snote-text">If you only do one thing, make it <strong>chin tucks</strong>. They address forward head posture, strengthen deep neck flexors, engage submental muscles, and take 90 seconds. Expect noticeable improvement in 4–8 weeks.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function showTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelector('[data-tab="' + name + '"]').classList.add('active');
+    document.getElementById('page-' + name).classList.add('active');
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+</script>
+</body>
+</html>
